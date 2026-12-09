@@ -307,6 +307,14 @@ static bool write_stdout(const unsigned char *payload, size_t size) {
 #define PRE_LIVE_COMMAND "trans_cmd_string.cgi?cmd=8000&command=0&"
 /* Keep-alive the PC client sends to every camera every few seconds. */
 #define ACTIVE_TIME_COMMAND "trans_cmd_string.cgi?cmd=2131&command=1&DevActiveTime=10&"
+/* Eye4 dual-authentication gate. Cameras with DualAuthentication set reject
+ * livestream.cgi / get_params.cgi with result=-2 for a third-party login even
+ * after the password is accepted (login result=0), until this second check
+ * passes. The official app sends it; the firmware accepts it regardless of the
+ * account or token value, so constants work. Without it a dual-auth camera
+ * authenticates but never sends video. See
+ * https://palant.info/2026/01/07/backdoors-in-vstarcam-cameras/ */
+#define EYE4_AUTH_COMMAND "eye4_authentication.cgi?loginAccount=okam&loginToken=okam&"
 
 /* `userId=<account id>&`, appended to every command like the official PC
  * client does. Empty when no account id was supplied. */
@@ -340,6 +348,7 @@ static bool send_cgi(client_write_cgi_fn write_cgi, void *client, const char *co
 }
 
 static void send_pre_live_commands(client_write_cgi_fn write_cgi, void *client) {
+    send_cgi(write_cgi, client, EYE4_AUTH_COMMAND);
     if (!pc_client_live_start) return;
     send_cgi(write_cgi, client, ACTIVE_TIME_COMMAND);
     send_cgi(write_cgi, client, PRE_LIVE_COMMAND);
